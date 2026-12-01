@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaDrive — Stockage Cloud Intelligent</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%233b82f6'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%23121216'/%3E%3Cpath d='M13 39c0-7 5-12 12-12 2-8 9-13 17-11 7 1 11 7 11 14 5 1 8 5 8 10 0 6-5 10-11 10H25c-7 0-12-5-12-11Z' fill='none' stroke='url(%23g)' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='m25 39 7 7 14-16' fill='none' stroke='%23a5b4fc' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nova: {
+                            bg: '#09090b',
+                            surface: '#121216',
+                            card: '#18181f',
+                            border: '#272732',
+                            primary: '#6366f1',
+                            accent: '#8b5cf6',
+                            blue: '#3b82f6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            overflow-x: hidden;
+        }
+        body.auth-required #sidebar,
+        body.auth-required #appShell,
+        body.auth-required #toastContainer {
+            display: none !important;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #272732;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f4e;
+        }
+        .glass {
+            background: rgba(24, 24, 31, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .glow-btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            box-shadow: 0 4px 20px -2px rgba(99, 102, 241, 0.4);
+        }
+        .glow-btn:hover {
+            box-shadow: 0 6px 25px -2px rgba(139, 92, 246, 0.6);
+        }
+        .drag-active {
+            border-color: #6366f1 !important;
+            background: rgba(99, 102, 241, 0.08) !important;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-toast {
+            animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="auth-required h-screen flex flex-col md:flex-row overflow-hidden select-none">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden backdrop-blur-sm transition-opacity"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-64 bg-nova-surface border-r border-nova-border flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+        <div>
+            <!-- Logo -->
+            <div class="h-16 px-6 flex items-center justify-between border-b border-nova-border/60">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="navigateToSection('drive')">
+                    <div class="w-9 h-9 rounded-xl glow-btn flex items-center justify-center text-white font-bold shadow-lg">
+                        <svg viewBox="0 0 40 40" class="w-6 h-6" fill="none" aria-hidden="true">
+                            <path d="M7 24a7 7 0 0 1 7-7 9 9 0 0 1 17 2 5.5 5.5 0 0 1 0 11H14a7 7 0 0 1-7-6Z" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="m15 24 4 4 8-9" stroke="#c4b5fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-zinc-200 to-indigo-300 bg-clip-text text-transparent">NovaDrive</span>
+                </div>
+                <button onclick="toggleMobileSidebar()" class="md:hidden text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- "+ Nouveau" Button & Dropdown -->
+            <div class="p-4 relative">
+                <button id="newBtn" onclick="toggleNewMenu(event)" class="w-full py-3 px-4 rounded-xl glow-btn text-white font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                    <span>Nouveau</span>
+                </button>
+
+                <!-- Dropdown Menu -->
+                <div id="newMenu" class="hidden absolute left-4 right-4 top-[72px] bg-nova-card border border-nova-border rounded-xl shadow-2xl py-2 z-50 animate-toast">
+                    <button onclick="openNewFolderModal()" class="w-full px-4 py-2.5 text-left text-sm text-zinc-200 hover:bg-white/5 flex items-center gap-3 transition-colors">
+                        <i data-lucide="folder-plus" class="w-4 h-4 text-blue-400"></i>
+                        <span>Nouveau dossier</span>
+                    </button>
+                    <button onclick="openNewNoteModal()" class="w-full px-4 py-2.5 text-left text-sm text-zinc-200 hover:bg-white/5 flex items-center gap-3 transition-colors">
+                        <i data-lucide="file-plus-2" class="w-4 h-4 text-purple-400"></i>
+                        <span>Créer une note</span>
+                    </button>
+                    <div class="my-1 border-t border-nova-border"></div>
+                    <button onclick="triggerFileUpload()" class="w-full px-4 py-2.5 text-left text-sm text-zinc-200 hover:bg-white/5 flex items-center gap-3 transition-colors">
+                        <i data-lucide="upload-cloud" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Importer un fichier</span>
+                    </button>
+                </div>
+                <input type="file" id="fileInput" multiple class="hidden" onchange="handleFileInputChange(event)">
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="px-3 space-y-1 mt-1">
+                <button onclick="navigateToSection('drive')" data-nav="drive" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">
+                    <i data-lucide="hard-drive" class="w-4 h-4"></i>
+                    <span>Mon Drive</span>
+                </button>
+                <button onclick="navigateToSection('recent')" data-nav="recent" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/5 transition-all">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                    <span>Récents</span>
+                </button>
+                <button onclick="navigateToSection('favorites')" data-nav="favorites" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/5 transition-all">
+                    <i data-lucide="star" class="w-4 h-4"></i>
+                    <span>Favoris</span>
+                </button>
+                <button onclick="navigateToSection('shared')" data-nav="shared" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/5 transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Partagés</span>
+                </button>
+                <button onclick="navigateToSection('trash')" data-nav="trash" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/5 transition-all">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Corbeille</span>
+                </button>
+                <button onclick="navigateToSection('vault')" data-nav="vault" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/5 transition-all">
+                    <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                    <span>Coffre-fort</span>
+                </button>
+                <button onclick="navigateToSection('settings')" data-nav="settings" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/5 transition-all">
+                    <i data-lucide="settings-2" class="w-4 h-4"></i>
+                    <span>Paramètres</span>
+                </button>
+            </nav>
+            <div class="px-4 pt-4">
+                <label for="tagFilter" class="block text-[11px] uppercase tracking-wider text-zinc-500 font-semibold mb-2">Filtrer par tag</label>
+                <select id="tagFilter" onchange="setTagFilter(this.value)" class="w-full bg-nova-card border border-nova-border rounded-lg px-2.5 py-2 text-xs text-zinc-200 outline-none focus:border-indigo-500">
+                    <option value="all">Tous les tags</option>
+                    <option value="indigo">Indigo</option>
+                    <option value="emerald">Émeraude</option>
+                    <option value="rose">Rose</option>
+                    <option value="amber">Ambre</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Storage Meter -->
+        <div class="p-4 m-3 rounded-2xl bg-nova-card/80 border border-nova-border">
+            <div class="flex items-center justify-between text-xs mb-2">
+                <span class="text-zinc-400 flex items-center gap-1.5 font-medium">
+                    <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    Espace cloud
+                </span>
+                <span id="storagePercent" class="text-indigo-300 font-semibold">0%</span>
+            </div>
+            <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden mb-2.5">
+                <div id="storageBar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-700 ease-out" style="width: 0%"></div>
+            </div>
+            <p id="storageText" class="text-xs text-zinc-400">0 Mo sur 15 Go utilisés</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div id="appShell" class="flex-1 flex flex-col h-full overflow-hidden relative">
+        
+        <!-- TOPBAR -->
+        <header class="h-16 px-4 md:px-8 border-b border-nova-border bg-nova-surface/60 glass flex items-center justify-between gap-4 shrink-0">
+            <div class="flex items-center gap-3 flex-1 max-w-xl">
+                <button onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-xl bg-nova-card border border-nova-border text-zinc-300 hover:text-white">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <!-- Search Input -->
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="Rechercher dans NovaDrive..." class="w-full bg-nova-card border border-nova-border focus:border-indigo-500 rounded-xl pl-10 pr-9 py-2 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition-colors">
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-3">
+                <!-- Sorting Controls -->
+                <div class="flex items-center bg-nova-card border border-nova-border rounded-xl px-2.5 py-1 gap-1.5">
+                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-zinc-400 hidden sm:block"></i>
+                    <select id="sortBySelect" onchange="setSortBy(this.value)" aria-label="Trier par" class="bg-transparent text-xs font-medium text-zinc-200 outline-none cursor-pointer pr-1">
+                        <option value="name" class="bg-nova-card text-zinc-200">Nom</option>
+                        <option value="size" class="bg-nova-card text-zinc-200">Taille</option>
+                        <option value="date" class="bg-nova-card text-zinc-200">Date</option>
+                    </select>
+                    <button id="sortOrderBtn" onclick="toggleSortOrder()" title="Ordre croissant / décroissant" class="p-1 rounded-lg hover:bg-white/10 text-indigo-400 transition-colors">
+                        <i id="sortOrderIcon" data-lucide="arrow-up-narrow-wide" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- View Switcher -->
+                <div class="flex items-center bg-nova-card border border-nova-border rounded-xl p-1">
+                    <button id="gridViewBtn" onclick="setViewMode('grid')" title="Vue Grille" class="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 transition-colors">
+                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    </button>
+                    <button id="listViewBtn" onclick="setViewMode('list')" title="Vue Liste" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 transition-colors">
+                        <i data-lucide="list" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Avatar -->
+                <div class="flex items-center gap-2.5 pl-2 border-l border-nova-border">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-500 to-purple-600 p-[2px] cursor-pointer" title="Compte Pro NovaDrive">
+                        <div class="w-full h-full rounded-full bg-nova-bg flex items-center justify-center text-xs font-bold text-white">
+                            ND
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- WORKSPACE / DROPZONE -->
+        <main id="dropZone" class="flex-1 overflow-y-auto p-4 md:p-8 relative transition-colors border-2 border-transparent">
+            
+            <!-- Drag Overlay Hint -->
+            <div id="dragOverlay" class="hidden pointer-events-none fixed inset-0 md:left-64 top-16 z-20 bg-indigo-950/40 backdrop-blur-xs flex flex-col items-center justify-center border-2 border-dashed border-indigo-400 m-4 rounded-3xl">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center mb-3 animate-bounce">
+                    <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-300"></i>
+                </div>
+                <p class="text-lg font-semibold text-white">Déposez vos fichiers ici</p>
+                <p class="text-sm text-indigo-200/80">Importation instantanée dans le dossier actuel</p>
+            </div>
+
+            <!-- Header & Breadcrumb -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <nav id="breadcrumb" class="flex items-center flex-wrap gap-1.5 text-lg font-semibold text-white">
+                        <!-- Dynamically populated -->
+                    </nav>
+                    <p id="sectionSubtitle" class="text-xs text-zinc-400 mt-1">Gérez et organisez vos fichiers en toute sécurité</p>
+                </div>
+
+                <!-- Contextual Action Buttons (e.g. Empty Trash or Quick Upload) -->
+                <div id="contextActions" class="flex items-center gap-2">
+                    <button onclick="triggerFileUpload()" class="px-3.5 py-2 rounded-xl bg-nova-card hover:bg-zinc-800 border border-nova-border text-xs font-medium text-zinc-200 flex items-center gap-2 transition-colors">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        <span>Importer</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Container -->
+            <div id="contentArea" class="space-y-8 pb-12">
+                <!-- Folders Section -->
+                <section id="foldersSection">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
+                        <span>Dossiers</span>
+                        <span id="folderCount" class="px-2 py-0.5 rounded-full bg-nova-card text-zinc-300 text-[11px]">0</span>
+                    </h2>
+                    <div id="foldersContainer"></div>
+                </section>
+
+                <!-- Files Section -->
+                <section id="filesSection">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
+                        <span>Fichiers</span>
+                        <span id="fileCount" class="px-2 py-0.5 rounded-full bg-nova-card text-zinc-300 text-[11px]">0</span>
+                    </h2>
+                    <div id="filesContainer"></div>
+                </section>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-nova-card border border-nova-border flex items-center justify-center mb-4 text-zinc-500">
+                        <i data-lucide="folder-open" class="w-8 h-8"></i>
+                    </div>
+                    <h3 id="emptyTitle" class="text-base font-medium text-zinc-200">Ce dossier est vide</h3>
+                    <p id="emptyDesc" class="text-sm text-zinc-500 max-w-sm mt-1">Glissez-déposez des fichiers ici ou cliquez sur "+ Nouveau" pour ajouter du contenu.</p>
+                </div>
+            </div>
+            <div id="specialSection" class="hidden pb-12"></div>
+        </main>
+    </div>
+
+    <section id="authGate" class="fixed inset-0 z-[60] flex items-center justify-center bg-nova-bg px-4 py-8">
+        <form onsubmit="submitSupabaseAuth(event)" class="w-full max-w-md rounded-3xl border border-nova-border bg-nova-card p-7 shadow-2xl">
+            <div class="w-12 h-12 rounded-2xl glow-btn flex items-center justify-center mb-5">
+                <i data-lucide="cloud" class="w-6 h-6 text-white"></i>
+            </div>
+            <h1 class="text-xl font-semibold text-white mb-1">Bienvenue sur NovaDrive</h1>
+            <p id="authModeDescription" class="text-sm text-zinc-400 mb-5">Connectez-vous pour synchroniser votre espace Supabase.</p>
+            <label for="authEmail" class="block text-xs font-medium text-zinc-400 mb-1.5">Adresse e-mail</label>
+            <input id="authEmail" type="email" autocomplete="email" required class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-white outline-none mb-4" placeholder="vous@exemple.com">
+            <label for="authPassword" class="block text-xs font-medium text-zinc-400 mb-1.5">Mot de passe</label>
+            <div class="relative mb-3">
+                <input id="authPassword" type="password" autocomplete="current-password" minlength="6" required class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl pl-4 pr-12 py-3 text-sm text-white outline-none" placeholder="6 caractères minimum">
+                <button id="togglePasswordVisibilityButton" type="button" onclick="togglePasswordVisibility()" aria-label="Afficher le mot de passe" title="Afficher le mot de passe" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition-colors">
+                    <i id="passwordVisibilityIcon" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p id="authError" role="alert" class="hidden text-xs text-rose-400 mb-3"></p>
+            <button type="submit" id="authSubmitButton" class="w-full px-4 py-3 rounded-xl glow-btn text-sm font-medium text-white">Se connecter</button>
+            <button type="button" id="authModeToggle" onclick="toggleSupabaseAuthMode()" class="w-full mt-3 px-4 py-2 text-xs text-zinc-400 hover:text-white transition-colors">Créer un compte</button>
+            <p class="text-[11px] leading-relaxed text-zinc-600 mt-4">Les fichiers et les métadonnées sont enregistrés dans votre espace Supabase.</p>
+        </form>
+    </section>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Modal: Share Link & Permissions -->
+    <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-nova-card border border-nova-border rounded-2xl w-full max-w-md p-6 shadow-2xl animate-toast">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                    </div>
+                    <div class="truncate">
+                        <h3 class="text-base font-semibold text-white">Partager l'élément</h3>
+                        <p id="shareItemName" class="text-xs text-zinc-400 truncate">Nom du fichier</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('shareModal')" class="text-zinc-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Permission Toggle -->
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-zinc-400 mb-2">Autorisations d'accès</label>
+                <div class="grid grid-cols-2 gap-2 bg-nova-bg p-1 rounded-xl border border-nova-border">
+                    <button id="permReadBtn" onclick="setSharePermission('read')" class="py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        <span>Lecture seule</span>
+                    </button>
+                    <button id="permEditBtn" onclick="setSharePermission('edit')" class="py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all text-zinc-400 hover:text-zinc-200">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        <span>Peut modifier</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Shareable Link Box -->
+            <div class="mb-5">
+                <label class="block text-xs font-medium text-zinc-400 mb-2">Lien de partage sécurisé</label>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="shareLinkInput" readonly class="flex-1 bg-nova-bg border border-nova-border rounded-xl px-3.5 py-2.5 text-xs text-zinc-300 font-mono outline-none select-all">
+                    <button onclick="copyShareLink()" class="px-3.5 py-2.5 rounded-xl glow-btn text-white text-xs font-medium flex items-center gap-1.5 shrink-0 transition-all active:scale-95">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copier</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-nova-border/70">
+                <button id="unshareBtn" onclick="disableSharing()" class="text-xs text-rose-400 hover:text-rose-300 font-medium hidden">
+                    Désactiver le partage
+                </button>
+                <div class="ml-auto">
+                    <button onclick="closeModal('shareModal')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-200 transition-colors">
+                        Terminer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: New Folder / Rename -->
+    <div id="nameModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-nova-card border border-nova-border rounded-2xl w-full max-w-md p-6 shadow-2xl animate-toast">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="nameModalTitle" class="text-lg font-semibold text-white">Nouveau dossier</h3>
+                <button onclick="closeModal('nameModal')" class="text-zinc-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <input type="text" id="nameModalInput" placeholder="Nom..." class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none mb-5" onkeydown="if(event.key==='Enter') submitNameModal()">
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeModal('nameModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 transition-colors">Annuler</button>
+                <button onclick="submitNameModal()" class="px-4 py-2 rounded-xl text-sm font-medium glow-btn text-white transition-all">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Create / Edit Note -->
+    <div id="noteModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-nova-card border border-nova-border rounded-2xl w-full max-w-xl p-6 shadow-2xl animate-toast flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="noteModalHeading" class="text-lg font-semibold text-white">Nouvelle note</h3>
+                </div>
+                <button onclick="closeModal('noteModal')" class="text-zinc-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <input type="text" id="noteTitleInput" placeholder="Titre de la note (ex: Idées_Projet.txt)" class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-white outline-none mb-3">
+            <textarea id="noteContentInput" rows="8" placeholder="Écrivez votre texte ici..." class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl p-4 text-sm text-zinc-200 outline-none resize-none mb-5 flex-1"></textarea>
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeModal('noteModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 transition-colors">Annuler</button>
+                <button onclick="saveNote()" class="px-5 py-2 rounded-xl text-sm font-medium glow-btn text-white transition-all">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: File Preview -->
+    <div id="previewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-nova-card border border-nova-border rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-toast flex flex-col max-h-[90vh]">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b border-nova-border flex items-center justify-between gap-4 bg-nova-surface">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="previewIcon" class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0"></div>
+                    <div class="truncate">
+                        <h3 id="previewTitle" class="text-base font-semibold text-white truncate">Fichier.pdf</h3>
+                        <p id="previewMeta" class="text-xs text-zinc-400">2.4 Mo • Modifié aujourd'hui</p>
+                    </div>
+
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="previewEditBtn" class="hidden px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-medium flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        <span>Éditer</span>
+                    </button>
+                    <button id="previewDownloadBtn" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Télécharger</span>
+                    </button>
+                    <button onclick="closeModal('previewModal')" class="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Body -->
+            <div id="previewBody" class="p-6 overflow-y-auto flex-1 flex items-center justify-center bg-nova-bg/60 min-h-[260px]">
+                <!-- Dynamic preview content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Vault PIN -->
+    <div id="vaultPinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <form onsubmit="submitVaultPin(event)" class="bg-nova-card border border-nova-border rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-toast">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center mb-4">
+                <i data-lucide="lock-keyhole" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-white">Déverrouiller le coffre-fort</h3>
+            <p class="text-sm text-zinc-400 mt-1 mb-4">Saisissez votre code PIN pour afficher son contenu.</p>
+            <input id="vaultPinInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" required class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-white outline-none mb-4" placeholder="Code PIN" onkeydown="if(event.key==='Escape') cancelVaultUnlock()">
+            <p id="vaultPinError" class="hidden text-xs text-rose-400 mb-3">Code PIN incorrect. Réessayez.</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="cancelVaultUnlock()" class="px-4 py-2 rounded-xl text-sm text-zinc-300 hover:bg-white/5">Annuler</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium glow-btn text-white">Déverrouiller</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script type="module">
+        import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+        const supabase = createClient(
+            'https://jxkrnqporocwmgrpovmk.supabase.co',
+            'sb_publishable_-m5zifo74gjTJSMFPpYX8A_ePXkGcxH'
+        );
+        const storageBucket = 'novadrive-files';
+        let currentUser = null;
+        let pendingUser = null;
+        let waitingForApp = false;
+        let sessionGeneration = 0;
+
+        function itemDocumentData(item) {
+            const data = { ...item };
+            delete data._assetUrl;
+            if (data.assetPath) {
+                delete data.content;
+                delete data.imageUrl;
+                delete data.mediaUrl;
+            }
+            for (const key of ['imageUrl', 'mediaUrl']) {
+                if (typeof data[key] === 'string' && /^(blob:|data:)/.test(data[key])) delete data[key];
+            }
+            return JSON.parse(JSON.stringify(data));
+        }
+
+        async function saveItems(items, user = currentUser) {
+            if (!user) throw new Error('Connectez-vous à Supabase pour enregistrer vos fichiers.');
+            const { data: existing, error: listError } = await supabase
+                .from('drive_items')
+                .select('id,data')
+                .eq('user_id', user.id);
+            if (listError) throw listError;
+
+            const itemIds = new Set(items.map(item => item.id));
+            const removed = existing.filter(row => !itemIds.has(row.id));
+            const removedIds = removed.map(row => row.id);
+            const removedAssetPaths = removed
+                .map(row => row.data?.assetPath)
+                .filter(path => typeof path === 'string' && path.length > 0);
+
+            if (removedAssetPaths.length) {
+                const { error } = await supabase.storage.from(storageBucket).remove(removedAssetPaths);
+                if (error) throw error;
+            }
+            if (removedIds.length) {
+                const { error } = await supabase
+                    .from('drive_items')
+                    .delete()
+                    .eq('user_id', user.id)
+                    .in('id', removedIds);
+                if (error) throw error;
+            }
+            if (items.length) {
+                const rows = items.map(item => ({
+                    user_id: user.id,
+                    id: item.id,
+                    data: itemDocumentData(item)
+                }));
+                const { error } = await supabase
+                    .from('drive_items')
+                    .upsert(rows, { onConflict: 'user_id,id' });
+                if (error) throw error;
+            }
+        }
+
+        async function uploadAsset(file, itemId, user = currentUser) {
+            if (!user) throw new Error('Connectez-vous à Supabase pour importer un fichier.');
+            const storagePath = `${user.id}/${itemId}`;
+            const { error } = await supabase.storage.from(storageBucket).upload(storagePath, file, {
+                contentType: file.type || 'application/octet-stream',
+                upsert: true
+            });
+            if (error) throw error;
+            return storagePath;
+        }
+
+        async function openAsset(storagePath) {
+            if (!currentUser) throw new Error('Reconnectez-vous pour ouvrir ce fichier.');
+            const { data, error } = await supabase.storage
+                .from(storageBucket)
+                .createSignedUrl(storagePath, 3600);
+            if (error) throw error;
+            return data.signedUrl;
+        }
+
+        async function saveVaultPinHash(pinHash) {
+            if (!currentUser) throw new Error('Connectez-vous à Supabase pour enregistrer le PIN.');
+            const { error } = await supabase
+                .from('profiles')
+                .upsert({ id: currentUser.id, vault_pin_hash: pinHash }, { onConflict: 'id' });
+            if (error) throw error;
+        }
+
+        async function hydrateUser(user, generation) {
+            const [profileResult, itemResult] = await Promise.all([
+                supabase.from('profiles').select('vault_pin_hash').eq('id', user.id).maybeSingle(),
+                supabase.from('drive_items').select('id,data').eq('user_id', user.id)
+            ]);
+            if (profileResult.error) throw profileResult.error;
+            if (itemResult.error) throw itemResult.error;
+
+            let items = itemResult.data.map(row => ({ ...row.data, id: row.id }));
+            if (items.length === 0 && !profileResult.data) {
+                items = (window.novaDriveSeedItems || []).map(item => ({ ...item }));
+                for (const item of items) {
+                    if (typeof item.mediaUrl === 'string' && item.mediaUrl.startsWith('data:')) {
+                        const audioBlob = await fetch(item.mediaUrl).then(response => response.blob());
+                        item.assetPath = await uploadAsset(audioBlob, item.id, user);
+                        delete item.mediaUrl;
+                    }
+                }
+                await saveItems(items, user);
+            }
+            if (generation !== sessionGeneration) return;
+            await window.onNovaSupabaseSession(user, items, profileResult.data?.vault_pin_hash || null);
+        }
+
+        function handleAuthState(user) {
+            const generation = ++sessionGeneration;
+            pendingUser = user;
+            currentUser = user;
+            if (typeof window.onNovaSupabaseSession !== 'function') {
+                if (!waitingForApp) {
+                    waitingForApp = true;
+                    window.addEventListener('nova-app-ready', () => {
+                        waitingForApp = false;
+                        handleAuthState(pendingUser);
+                    }, { once: true });
+                }
+                return;
+            }
+            if (!user) {
+                currentUser = null;
+                window.onNovaSupabaseSession(null, [], null);
+                return;
+            }
+            hydrateUser(user, generation).catch(error => {
+                if (generation === sessionGeneration) window.onNovaSupabaseError(error);
+            });
+        }
+
+        window.novaSupabase = {
+            createAccount: async (email, password) => {
+                const emailRedirectTo = new URL('/novadrive_stockage_cloud.html', window.location.origin).toString();
+                const { data, error } = await supabase.auth.signUp({
+                    email,
+                    password,
+                    options: { emailRedirectTo }
+                });
+                if (error) throw error;
+                return data;
+            },
+            signIn: async (email, password) => {
+                const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                return data;
+            },
+            signOut: async () => {
+                const { error } = await supabase.auth.signOut();
+                if (error) throw error;
+            },
+            saveItems,
+            uploadAsset,
+            openAsset,
+            saveVaultPinHash
+        };
+        supabase.auth.onAuthStateChange((_event, session) => {
+            const user = session?.user || null;
+            setTimeout(() => handleAuthState(user), 0);
+        });
+    </script>
+
+    <script>
+        // ==================== OFFLINE SYNTH AUDIO GENERATOR (WAV DATA URI) ====================
+        function generateAmbientSynthWavDataUri() {
+            const sampleRate = 22050;
+            const durationSec = 6;
+            const numSamples = sampleRate * durationSec;
+            const buffer = new ArrayBuffer(44 + numSamples * 2);
+            const view = new DataView(buffer);
+
+            const writeStr = (offset, str) => {
+                for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+            };
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + numSamples * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, numSamples * 2, true);
+
+            // Warm futuristic synth chord progression (Fmaj7 -> Em7 -> Am7)
+            const chords = [
+                [174.61, 220.00, 261.63, 329.63],
+                [164.81, 196.00, 246.94, 293.66],
+                [220.00, 261.63, 329.63, 392.00]
+            ];
+
+            for (let i = 0; i < numSamples; i++) {
+                const t = i / sampleRate;
+                const chordIdx = Math.min(2, Math.floor(t / 2));
+                const chord = chords[chordIdx];
+                const localT = t % 2;
+                const env = Math.sin(Math.min(1, localT / 0.35) * (Math.PI / 2)) * Math.exp(-localT * 0.45);
+                const lfo = 0.85 + 0.15 * Math.sin(2 * Math.PI * 1.5 * t);
+
+                let sample = 0;
+                for (let c = 0; c < chord.length; c++) {
+                    sample += Math.sin(2 * Math.PI * chord[c] * t) * 0.18;
+                    sample += Math.sin(2 * Math.PI * (chord[c] * 2) * t) * 0.04;
+                }
+                const val = Math.max(-1, Math.min(1, sample * env * lfo));
+                view.setInt16(44 + i * 2, val * 32767, true);
+            }
+
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            const chunkSize = 8192;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            return 'data:audio/wav;base64,' + btoa(binary);
+        }
+
+        // ==================== STATE & MOCK DATA ====================
+        const MAX_STORAGE_BYTES = 15 * 1024 * 1024 * 1024; // 15 Go
+        const TAG_STYLES = {
+            indigo: { label: 'Indigo', dot: 'bg-indigo-400', chip: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' },
+            emerald: { label: 'Émeraude', dot: 'bg-emerald-400', chip: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+            rose: { label: 'Rose', dot: 'bg-rose-400', chip: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+            amber: { label: 'Ambre', dot: 'bg-amber-400', chip: 'bg-amber-500/15 text-amber-300 border-amber-500/30' }
+        };
+
+        let state = {
+            currentSection: 'drive',
+            currentFolderId: null,   // null = root of Mon Drive
+            viewMode: 'grid',        // 'grid' | 'list'
+            sortBy: 'name',          // 'name' | 'size' | 'date'
+            sortOrder: 'asc',        // 'asc' | 'desc'
+            searchQuery: '',
+            tagFilter: 'all',
+            vaultUnlocked: false,
+            vaultPinHash: null,
+            userEmail: '',
+            supabaseReady: false,
+            authMode: 'signin',
+            modalAction: null,       // { type: 'createFolder' | 'rename', itemId?: string }
+            sharingItemId: null,
+            editingNoteId: null,
+            items: [
+                // Folders
+                { id: 'f1', name: 'Cours & Projets', type: 'folder', parentId: null, size: 0, updatedAt: 'Aujourd’hui, 10:15', timestamp: 1796116500000, favorite: true, shared: false, sharePermission: 'read', trashed: false },
+                { id: 'f2', name: 'Photos Vacances', type: 'folder', parentId: null, size: 0, updatedAt: 'Hier, 18:40', timestamp: 1796060400000, favorite: false, shared: true, sharePermission: 'read', trashed: false },
+                { id: 'f3', name: 'Musique & Audio', type: 'folder', parentId: null, size: 0, updatedAt: '24 Nov 2026', timestamp: 1795521600000, favorite: false, shared: false, sharePermission: 'read', trashed: false },
+                
+                // Root Files
+                { id: 'file1', name: 'Projet_App.pdf', type: 'pdf', parentId: null, size: 4200000, updatedAt: 'Aujourd’hui, 11:30', timestamp: 1796121000000, favorite: true, shared: true, sharePermission: 'edit', trashed: false, content: 'Cahier des charges complet de l’application NovaDrive.\nArchitecture cloud sécurisée, synchronisation temps réel et interface glassmorphism.' },
+                { id: 'file2', name: 'Notes_Reunion.txt', type: 'text', parentId: null, size: 14500, updatedAt: 'Aujourd’hui, 09:20', timestamp: 1796113200000, favorite: false, shared: false, sharePermission: 'read', trashed: false, content: '📌 Compte-rendu Réunion Produit :\n\n1. Finaliser le mode sombre avec accents bleu électrique et violet.\n2. Ajouter le glisser-déposer de fichiers.\n3. Tester l’aperçu des notes et images.\n4. Prochaine démo prévue vendredi à 14h !' },
+                { id: 'file3', name: 'Design_UI.png', type: 'image', parentId: null, size: 8500000, updatedAt: 'Hier, 16:05', timestamp: 1796051100000, favorite: true, shared: false, sharePermission: 'read', trashed: false, imageUrl: 'https://placehold.co/800x500/18181f/818cf8?text=Maquette+UI+NovaDrive+v2' },
+                { id: 'file4', name: 'Budget_2026.xlsx', type: 'sheet', parentId: null, size: 1250000, updatedAt: '28 Nov 2026', timestamp: 1795867200000, favorite: false, shared: true, sharePermission: 'read', trashed: false, content: 'Tableau prévisionnel 2026 : Serveurs Cloud, Licences, Marketing & Design.' },
+
+                // Inside "Cours & Projets" (f1)
+                { id: 'file5', name: 'Algo_Structures.pdf', type: 'pdf', parentId: 'f1', size: 3100000, updatedAt: '27 Nov 2026', timestamp: 1795780800000, favorite: false, shared: false, sharePermission: 'read', trashed: false, content: 'Support de cours sur les arbres binaires, graphes et tables de hachage.' },
+                { id: 'file6', name: 'Idees_Hackathon.txt', type: 'text', parentId: 'f1', size: 8200, updatedAt: '29 Nov 2026', timestamp: 1795953600000, favorite: true, shared: true, sharePermission: 'edit', trashed: false, content: 'Idée #1 : Assistant IA de révision.\nIdée #2 : Plateforme cloud collaborative ultra-rapide.' },
+
+                // Inside "Photos Vacances" (f2)
+                { id: 'file7', name: 'Coucher_Soleil_Plage.jpg', type: 'image', parentId: 'f2', size: 6400000, updatedAt: '15 Août 2026', timestamp: 1786795200000, favorite: true, shared: true, sharePermission: 'read', trashed: false, imageUrl: 'https://placehold.co/800x500/1e1b4b/c084fc?text=Souvenir+Vacances+2026' },
+
+                // Inside "Musique & Audio" (f3)
+                { id: 'file8', name: 'Nova_Ambient_Synth.wav', type: 'audio', parentId: 'f3', size: 264644, updatedAt: 'Aujourd’hui, 12:00', timestamp: 1796122800000, favorite: true, shared: false, sharePermission: 'read', trashed: false, mediaUrl: null }
+            ]
+        };
+
+        // ==================== INITIALIZATION ====================
+        window.onload = () => {
+            // Generate playable offline WAV audio for the sample synth track
+            const synthTrack = state.items.find(i => i.id === 'file8');
+            if (synthTrack) {
+                synthTrack.mediaUrl = generateAmbientSynthWavDataUri();
+            }
+
+            window.novaDriveSeedItems = state.items.map(item => ({ ...item }));
+            setupDragAndDrop();
+            lucide.createIcons();
+            window.dispatchEvent(new Event('nova-app-ready'));
+
+            // Close "+ Nouveau" dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('newMenu');
+                const btn = document.getElementById('newBtn');
+                if (!menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        };
+
+        window.onNovaSupabaseSession = async (user, items, pinHash) => {
+            clearTimeout(cloudSaveTimer);
+            const authGate = document.getElementById('authGate');
+            if (!user) {
+                state.items.forEach(item => {
+                    for (const mediaUrl of [item.imageUrl, item.mediaUrl]) {
+                        if (typeof mediaUrl === 'string' && mediaUrl.startsWith('blob:')) URL.revokeObjectURL(mediaUrl);
+                    }
+                });
+                state.items = [];
+                state.userEmail = '';
+                state.supabaseReady = false;
+                state.vaultUnlocked = false;
+                state.vaultPinHash = null;
+                state.sharingItemId = null;
+                state.editingNoteId = null;
+                ['shareModal', 'nameModal', 'noteModal', 'previewModal', 'vaultPinModal'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                document.querySelectorAll('#previewBody audio, #previewBody video').forEach(media => media.pause());
+                document.getElementById('previewBody').innerHTML = '';
+                document.body.classList.add('auth-required');
+                authGate.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            state.items = items;
+            state.userEmail = user.email || '';
+            state.supabaseReady = true;
+            state.currentSection = 'drive';
+            state.currentFolderId = null;
+            state.vaultUnlocked = false;
+            state.vaultPinHash = pinHash || await hashPin('1234');
+            if (!pinHash) await window.novaSupabase.saveVaultPinHash(state.vaultPinHash);
+            document.body.classList.remove('auth-required');
+            authGate.classList.add('hidden');
+            renderApp();
+            lucide.createIcons();
+        };
+
+        window.onNovaSupabaseError = error => {
+            document.body.classList.add('auth-required');
+            document.getElementById('authGate').classList.remove('hidden');
+            showAuthError(`Connexion Supabase impossible : ${getSupabaseErrorMessage(error)}`);
+        };
+
+        function getSupabaseErrorMessage(error) {
+            if (error.code === 'invalid_credentials') {
+                return 'Adresse e-mail ou mot de passe incorrect.';
+            }
+            if (error.code === 'user_already_exists') {
+                return 'Cette adresse a déjà un compte. Connectez-vous avec « J’ai déjà un compte ».';
+            }
+            if (error.code === 'email_not_confirmed') {
+                return 'Confirmez votre adresse e-mail depuis le message envoyé par Supabase avant de vous connecter.';
+            }
+            if (error.code === '42P01' || error.code === 'PGRST205') {
+                return 'Les tables Supabase ne sont pas encore créées. Exécutez le script SQL de configuration dans Supabase.';
+            }
+            if (error.code === '42501' || error.code === 'PGRST301') {
+                return 'Accès refusé par Supabase. Vérifiez les politiques RLS et Storage du projet.';
+            }
+            if (error.message?.toLowerCase().includes('bucket not found')) {
+                return 'Le bucket de fichiers novadrive-files est absent. Créez-le dans Supabase Storage.';
+            }
+            return error.message || 'Erreur Supabase inconnue.';
+        }
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('authPassword');
+            const button = document.getElementById('togglePasswordVisibilityButton');
+            const icon = document.getElementById('passwordVisibilityIcon');
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            button.setAttribute('aria-label', visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+            button.title = visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+            icon.setAttribute('data-lucide', visible ? 'eye-off' : 'eye');
+            lucide.createIcons({ nodes: [button] });
+        }
+
+        function showAuthError(message) {
+            const errorElement = document.getElementById('authError');
+            errorElement.textContent = message;
+            errorElement.classList.remove('hidden');
+        }
+
+        async function submitSupabaseAuth(event) {
+            event.preventDefault();
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            const button = document.getElementById('authSubmitButton');
+            button.disabled = true;
+            button.textContent = 'Connexion...';
+            document.getElementById('authError').classList.add('hidden');
+            try {
+                if (!window.novaSupabase) throw new Error('Le SDK Supabase ne s’est pas chargé.');
+                if (state.authMode === 'signup') {
+                    const result = await window.novaSupabase.createAccount(email, password);
+                    if (!result.session) {
+                        showAuthError('Compte créé. Consultez votre e-mail et confirmez votre adresse avant de vous connecter.');
+                    }
+                } else {
+                    await window.novaSupabase.signIn(email, password);
+                }
+            } catch (error) {
+                showAuthError(getSupabaseErrorMessage(error));
+            } finally {
+                button.disabled = false;
+                button.textContent = state.authMode === 'signup' ? 'Créer mon compte' : 'Se connecter';
+            }
+        }
+
+        function toggleSupabaseAuthMode() {
+            state.authMode = state.authMode === 'signin' ? 'signup' : 'signin';
+            document.getElementById('authModeDescription').textContent = state.authMode === 'signup'
+                ? 'Créez un compte pour disposer de votre espace cloud personnel.'
+                : 'Connectez-vous pour synchroniser votre espace Supabase.';
+            document.getElementById('authSubmitButton').textContent = state.authMode === 'signup' ? 'Créer mon compte' : 'Se connecter';
+            document.getElementById('authPassword').autocomplete = state.authMode === 'signup' ? 'new-password' : 'current-password';
+            document.getElementById('authModeToggle').textContent = state.authMode === 'signup' ? 'J’ai déjà un compte' : 'Créer un compte';
+            document.getElementById('authError').classList.add('hidden');
+        }
+
+        async function signOutSupabase() {
+            try {
+                await window.novaSupabase.signOut();
+            } catch (error) {
+                showToast(`Déconnexion impossible : ${error.message || error}`, 'circle-alert', 'text-rose-400');
+            }
+        }
+
+        let cloudSaveTimer = null;
+        function scheduleCloudSave() {
+            if (!state.supabaseReady || !window.novaSupabase) return;
+            clearTimeout(cloudSaveTimer);
+            cloudSaveTimer = setTimeout(async () => {
+                try {
+                    await window.novaSupabase.saveItems(state.items);
+                    showToast('Modifications synchronisées avec Supabase.', 'cloud', 'text-emerald-400');
+                } catch (error) {
+                    showToast(`Synchronisation Supabase échouée : ${error.message || error}`, 'circle-alert', 'text-rose-400');
+                }
+            }, 500);
+        }
+
+        // ==================== HELPERS & FORMATTING ====================
+        function formatSize(bytes) {
+            if (bytes === 0) return '—';
+            const k = 1024;
+            const sizes = ['Octets', 'Ko', 'Mo', 'Go', 'To'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            const unit = Math.min(i, sizes.length - 1);
+            return parseFloat((bytes / Math.pow(k, unit)).toFixed(2)) + ' ' + sizes[unit];
+        }
+
+        function formatStorageUsage(bytes) {
+            return bytes === 0 ? '0 Octets' : formatSize(bytes);
+        }
+
+        async function hashPin(pin) {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
+            return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+
+        function detectFileType(fileName, mimeType = '') {
+            const ext = fileName.split('.').pop().toLowerCase();
+            if (mimeType.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+            if (ext === 'pdf') return 'pdf';
+            if (['txt', 'md', 'json', 'js', 'html', 'css', 'py', 'csv'].includes(ext) || mimeType.startsWith('text/')) return 'text';
+            if (['xlsx', 'xls', 'numbers'].includes(ext)) return 'sheet';
+            if (['mp3', 'wav', 'ogg', 'flac'].includes(ext) || mimeType.startsWith('audio/')) return 'audio';
+            if (['mp4', 'mov', 'avi', 'mkv'].includes(ext) || mimeType.startsWith('video/')) return 'video';
+            if (['zip', 'rar', '7z', 'tar'].includes(ext)) return 'archive';
+            return 'file';
+        }
+
+        function getTypeStyle(type) {
+            const map = {
+                folder:  { icon: 'folder', color: 'text-blue-400', bg: 'bg-blue-500/15', label: 'Dossier' },
+                pdf:     { icon: 'file-text', color: 'text-rose-400', bg: 'bg-rose-500/15', label: 'Document PDF' },
+                text:    { icon: 'file-code', color: 'text-purple-400', bg: 'bg-purple-500/15', label: 'Note / Texte' },
+                image:   { icon: 'image', color: 'text-emerald-400', bg: 'bg-emerald-500/15', label: 'Image' },
+                sheet:   { icon: 'table', color: 'text-teal-400', bg: 'bg-teal-500/15', label: 'Feuille de calcul' },
+                audio:   { icon: 'music', color: 'text-amber-400', bg: 'bg-amber-500/15', label: 'Fichier Audio' },
+                video:   { icon: 'video', color: 'text-indigo-400', bg: 'bg-indigo-500/15', label: 'Vidéo' },
+                archive: { icon: 'archive', color: 'text-orange-400', bg: 'bg-orange-500/15', label: 'Archive' },
+                file:    { icon: 'file', color: 'text-zinc-400', bg: 'bg-zinc-500/15', label: 'Fichier' }
+            };
+            return map[type] || map.file;
+        }
+
+        function showToast(message, icon = 'check-circle-2', colorClass = 'text-indigo-400') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'animate-toast pointer-events-auto bg-nova-card border border-nova-border px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm text-zinc-100';
+            toast.innerHTML = `
+                <i data-lucide="${icon}" class="w-4 h-4 ${colorClass} shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons({ nodes: [toast] });
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3000);
+        }
+
+        // ==================== STORAGE CALCULATION ====================
+        function updateStorageMeter() {
+            const totalUsed = state.items.reduce((acc, item) => acc + (item.size || 0), 0);
+            const percent = Math.min(100, (totalUsed / MAX_STORAGE_BYTES) * 100);
+
+            document.getElementById('storageBar').style.width = `${percent}%`;
+            document.getElementById('storagePercent').textContent = `${percent.toFixed(1)}%`;
+            document.getElementById('storageText').textContent = `${formatStorageUsage(totalUsed)} sur 15 Go utilisés`;
+        }
+
+        // ==================== NAVIGATION & FILTERING ====================
+        function navigateToSection(section) {
+            state.vaultUnlocked = false;
+            state.currentSection = section;
+            state.currentFolderId = null;
+            state.searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+
+            // Update active nav style
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                const isActive = btn.dataset.nav === section;
+                btn.className = isActive
+                    ? 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-500/15 text-indigo-300 border border-indigo-500/20'
+                    : 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/5 transition-all';
+            });
+
+            // Close mobile sidebar if open
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.add('hidden');
+
+            renderApp();
+            if (section === 'vault') {
+                document.getElementById('vaultPinInput').value = '';
+                document.getElementById('vaultPinError').classList.add('hidden');
+                document.getElementById('vaultPinModal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('vaultPinInput').focus(), 50);
+            }
+        }
+
+        function openFolder(folderId) {
+            if (state.currentSection !== 'vault') state.currentSection = 'drive';
+            state.currentFolderId = folderId;
+            renderApp();
+        }
+
+        function cancelVaultUnlock() {
+            document.getElementById('vaultPinModal').classList.add('hidden');
+            state.vaultUnlocked = false;
+            navigateToSection('drive');
+        }
+
+        async function submitVaultPin(event) {
+            event.preventDefault();
+            const input = document.getElementById('vaultPinInput');
+            if (await hashPin(input.value) !== state.vaultPinHash) {
+                document.getElementById('vaultPinError').classList.remove('hidden');
+                input.select();
+                return;
+            }
+            state.vaultUnlocked = true;
+            document.getElementById('vaultPinModal').classList.add('hidden');
+            renderApp();
+        }
+
+        function setTagFilter(tag) {
+            state.tagFilter = tag;
+            renderApp();
+        }
+
+        function setItemTag(id, tag) {
+            const item = state.items.find(entry => entry.id === id);
+            if (!item) return;
+            item.tag = TAG_STYLES[tag] ? tag : null;
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        function renderTagSelector(item) {
+            const tag = item.tag && TAG_STYLES[item.tag] ? TAG_STYLES[item.tag] : null;
+            return `
+                <label class="inline-flex items-center gap-1.5" onclick="event.stopPropagation()" title="Associer un tag coloré">
+                    <span class="w-2 h-2 rounded-full ${tag ? tag.dot : 'bg-zinc-600'}"></span>
+                    <select aria-label="Tag de ${item.name}" onchange="setItemTag('${item.id}', this.value)" onclick="event.stopPropagation()" class="max-w-[84px] bg-transparent text-[10px] ${tag ? tag.chip.split(' ')[1] : 'text-zinc-500'} outline-none cursor-pointer">
+                        <option value="" class="bg-nova-card text-zinc-300" ${tag ? '' : 'selected'}>Tag</option>
+                        ${Object.entries(TAG_STYLES).map(([key, style]) => `<option value="${key}" class="bg-nova-card text-zinc-200" ${item.tag === key ? 'selected' : ''}>${style.label}</option>`).join('')}
+                    </select>
+                </label>`;
+        }
+
+        function setItemVault(id, inVault) {
+            const item = state.items.find(entry => entry.id === id);
+            if (!item) return;
+            if (!inVault && item.parentId && isItemInVault(state.items.find(entry => entry.id === item.parentId))) {
+                item.parentId = null;
+            }
+            const updateTree = parentId => {
+                state.items.forEach(child => {
+                    if (child.id === parentId) child.inVault = inVault;
+                    if (child.parentId === parentId) updateTree(child.id);
+                });
+            };
+            updateTree(id);
+            showToast(inVault ? `"${item.name}" déplacé dans le coffre-fort` : `"${item.name}" retiré du coffre-fort`, inVault ? 'lock-keyhole' : 'lock-keyhole-open', inVault ? 'text-indigo-400' : 'text-amber-400');
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        function isItemInVault(item) {
+            let current = item;
+            while (current) {
+                if (current.inVault) return true;
+                current = state.items.find(entry => entry.id === current.parentId);
+            }
+            return false;
+        }
+
+        function handleSearch(val) {
+            state.searchQuery = val.trim().toLowerCase();
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (state.searchQuery) clearBtn.classList.remove('hidden');
+            else clearBtn.classList.add('hidden');
+            renderApp();
+        }
+
+        function clearSearch() {
+            handleSearch('');
+            document.getElementById('searchInput').value = '';
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const gridBtn = document.getElementById('gridViewBtn');
+            const listBtn = document.getElementById('listViewBtn');
+            if (mode === 'grid') {
+                gridBtn.className = 'p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 transition-colors';
+                listBtn.className = 'p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 transition-colors';
+            } else {
+                listBtn.className = 'p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 transition-colors';
+                gridBtn.className = 'p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 transition-colors';
+            }
+            renderApp();
+        }
+
+        function setSortBy(criteria) {
+            state.sortBy = criteria;
+            renderApp();
+        }
+
+        function toggleSortOrder() {
+            state.sortOrder = state.sortOrder === 'asc' ? 'desc' : 'asc';
+            const icon = document.getElementById('sortOrderIcon');
+            icon.setAttribute('data-lucide', state.sortOrder === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow');
+            renderApp();
+        }
+
+        function sortItems(items) {
+            const dir = state.sortOrder === 'asc' ? 1 : -1;
+            return [...items].sort((a, b) => {
+                if (state.sortBy === 'name') {
+                    return a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }) * dir;
+                }
+                if (state.sortBy === 'size') {
+                    return ((a.size || 0) - (b.size || 0)) * dir;
+                }
+                if (state.sortBy === 'date') {
+                    return ((a.timestamp || 0) - (b.timestamp || 0)) * dir;
+                }
+                return 0;
+            });
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function toggleNewMenu(e) {
+            e.stopPropagation();
+            document.getElementById('newMenu').classList.toggle('hidden');
+        }
+
+        // ==================== RENDERING ====================
+        function renderBreadcrumb() {
+            const bc = document.getElementById('breadcrumb');
+            const subtitle = document.getElementById('sectionSubtitle');
+            const contextActions = document.getElementById('contextActions');
+
+            const titles = {
+                drive: { label: 'Mon Drive', sub: 'Votre espace personnel sécurisé dans le cloud' },
+                recent: { label: 'Récents', sub: 'Fichiers et dossiers consultés ou modifiés récemment' },
+                favorites: { label: 'Favoris', sub: 'Vos éléments importants épinglés pour un accès rapide' },
+                shared: { label: 'Partagés avec moi', sub: 'Fichiers collaboratifs accessibles à votre équipe' },
+                trash: { label: 'Corbeille', sub: 'Les éléments supprimés peuvent être restaurés ou effacés définitivement' },
+                vault: { label: 'Coffre-fort', sub: 'Espace privé accessible après validation du code PIN' },
+                settings: { label: 'Paramètres', sub: 'Gérez votre code PIN et les informations de votre compte' }
+            };
+
+            if (state.searchQuery) {
+                bc.innerHTML = `<span class="text-indigo-400">Recherche :</span> <span>"${state.searchQuery}"</span>`;
+                subtitle.textContent = 'Résultats correspondants dans tout votre espace';
+                contextActions.innerHTML = '';
+                return;
+            }
+
+            if (state.currentSection !== 'drive') {
+                bc.innerHTML = state.currentSection === 'vault' && state.currentFolderId
+                    ? `<button onclick="openFolder(null)" class="text-zinc-400 hover:text-indigo-300">Coffre-fort</button><i data-lucide="chevron-right" class="w-4 h-4 text-zinc-600"></i><span>${state.items.find(i => i.id === state.currentFolderId)?.name || 'Dossier'}</span>`
+                    : `<span>${titles[state.currentSection].label}</span>`;
+                subtitle.textContent = titles[state.currentSection].sub;
+
+                if (state.currentSection === 'trash') {
+                    const hasTrash = state.items.some(i => i.trashed);
+                    contextActions.innerHTML = hasTrash ? `
+                        <button onclick="emptyTrash()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-medium text-rose-300 flex items-center gap-2 transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Vider la corbeille</span>
+                        </button>
+                    ` : '';
+                } else {
+                    contextActions.innerHTML = '';
+                }
+                return;
+            }
+
+            // Build folder path for Mon Drive
+            subtitle.textContent = titles.drive.sub;
+            contextActions.innerHTML = `
+                <button onclick="openNewFolderModal()" class="px-3 py-2 rounded-xl bg-nova-card hover:bg-zinc-800 border border-nova-border text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="folder-plus" class="w-3.5 h-3.5 text-blue-400"></i>
+                    <span class="hidden sm:inline">Dossier</span>
+                </button>
+                <button onclick="triggerFileUpload()" class="px-3 py-2 rounded-xl bg-nova-card hover:bg-zinc-800 border border-nova-border text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="upload" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <span>Importer</span>
+                </button>
+            `;
+
+            let path = [];
+            let currId = state.currentFolderId;
+            while (currId) {
+                const folder = state.items.find(i => i.id === currId);
+                if (folder) {
+                    path.unshift(folder);
+                    currId = folder.parentId;
+                } else break;
+            }
+
+            let html = `<button onclick="openFolder(null)" class="hover:text-indigo-400 transition-colors ${path.length === 0 ? 'text-white' : 'text-zinc-400'}">Mon Drive</button>`;
+            path.forEach((folder, idx) => {
+                const isLast = idx === path.length - 1;
+                html += `
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-600"></i>
+                    <button onclick="openFolder('${folder.id}')" class="hover:text-indigo-400 transition-colors truncate max-w-[180px] ${isLast ? 'text-white' : 'text-zinc-400'}">${folder.name}</button>
+                `;
+            });
+            bc.innerHTML = html;
+        }
+
+        function getFilteredItems() {
+            let items;
+            if (state.searchQuery) {
+                items = state.items.filter(i => !i.trashed
+                    && (state.currentSection === 'vault' ? state.vaultUnlocked && isItemInVault(i) : !isItemInVault(i))
+                    && i.name.toLowerCase().includes(state.searchQuery));
+            } else {
+            switch (state.currentSection) {
+                case 'drive':
+                    items = state.items.filter(i => !i.trashed && !isItemInVault(i) && i.parentId === state.currentFolderId);
+                    break;
+                case 'recent':
+                    items = state.items.filter(i => !i.trashed && !isItemInVault(i)).slice(0, 8);
+                    break;
+                case 'favorites':
+                    items = state.items.filter(i => !i.trashed && !isItemInVault(i) && i.favorite);
+                    break;
+                case 'shared':
+                    items = state.items.filter(i => !i.trashed && !isItemInVault(i) && i.shared);
+                    break;
+                case 'trash':
+                    items = state.items.filter(i => i.trashed && !isItemInVault(i));
+                    break;
+                case 'vault':
+                    items = state.vaultUnlocked ? state.items.filter(i => isItemInVault(i) && i.parentId === state.currentFolderId) : [];
+                    break;
+                default:
+                    items = [];
+            }
+            }
+            return (items || []).filter(i => state.tagFilter === 'all' || i.tag === state.tagFilter);
+        }
+
+        function renderApp() {
+            updateStorageMeter();
+            renderBreadcrumb();
+
+            const contentArea = document.getElementById('contentArea');
+            const specialSection = document.getElementById('specialSection');
+            if (state.currentSection === 'settings') {
+                contentArea.classList.add('hidden');
+                specialSection.classList.remove('hidden');
+                renderSettings();
+                lucide.createIcons();
+                return;
+            }
+            if (state.currentSection === 'vault' && !state.vaultUnlocked) {
+                contentArea.classList.add('hidden');
+                specialSection.classList.remove('hidden');
+                specialSection.innerHTML = `
+                    <div class="max-w-xl mx-auto mt-10 text-center bg-nova-card border border-nova-border rounded-3xl p-8">
+                        <div class="w-16 h-16 rounded-2xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center mx-auto mb-4"><i data-lucide="lock-keyhole" class="w-8 h-8"></i></div>
+                        <h2 class="text-lg font-semibold text-white mb-2">Coffre-fort verrouillé</h2>
+                        <p class="text-sm text-zinc-400 mb-5">Validez le code PIN pour afficher vos éléments privés.</p>
+                        <button onclick="navigateToSection('vault')" class="px-4 py-2 rounded-xl glow-btn text-sm font-medium text-white">Saisir le code PIN</button>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+            contentArea.classList.remove('hidden');
+            specialSection.classList.add('hidden');
+
+            const filtered = getFilteredItems();
+            const folders = sortItems(filtered.filter(i => i.type === 'folder'));
+            const files = sortItems(filtered.filter(i => i.type !== 'folder'));
+
+            const foldersSection = document.getElementById('foldersSection');
+            const filesSection = document.getElementById('filesSection');
+            const emptyState = document.getElementById('emptyState');
+
+            document.getElementById('folderCount').textContent = folders.length;
+            document.getElementById('fileCount').textContent = files.length;
+
+            if (folders.length === 0 && files.length === 0) {
+                foldersSection.classList.add('hidden');
+                filesSection.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+
+                const emptyTitle = document.getElementById('emptyTitle');
+                const emptyDesc = document.getElementById('emptyDesc');
+                if (state.currentSection === 'trash') {
+                    emptyTitle.textContent = 'La corbeille est vide';
+                    emptyDesc.textContent = 'Aucun élément supprimé pour le moment.';
+                } else if (state.searchQuery) {
+                    emptyTitle.textContent = 'Aucun résultat trouvé';
+                    emptyDesc.textContent = `Aucun fichier ou dossier ne correspond à "${state.searchQuery}".`;
+                } else {
+                    emptyTitle.textContent = 'Aucun élément ici';
+                    emptyDesc.textContent = 'Glissez-déposez des fichiers ou utilisez le bouton "+ Nouveau".';
+                }
+            } else {
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('flex');
+
+                if (folders.length > 0) {
+                    foldersSection.classList.remove('hidden');
+                    renderCollection('foldersContainer', folders, true);
+                } else {
+                    foldersSection.classList.add('hidden');
+                }
+
+                if (files.length > 0) {
+                    filesSection.classList.remove('hidden');
+                    renderCollection('filesContainer', files, false);
+                } else {
+                    filesSection.classList.add('hidden');
+                }
+            }
+
+            lucide.createIcons();
+        }
+
+        function renderSettings() {
+            const used = state.items.reduce((sum, item) => sum + (item.size || 0), 0);
+            document.getElementById('specialSection').innerHTML = `
+                <div class="max-w-3xl mx-auto space-y-5">
+                    <section class="bg-nova-card border border-nova-border rounded-2xl p-5 md:p-6">
+                        <div class="flex items-center gap-3 mb-5">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center"><i data-lucide="user-round" class="w-5 h-5"></i></div>
+                            <div><h2 class="font-semibold text-white">Compte NovaDrive</h2><p class="text-xs text-zinc-500">Informations du compte et de l’espace cloud</p></div>
+                        </div>
+                        <div class="grid sm:grid-cols-2 gap-3 text-sm">
+                            <div class="rounded-xl bg-nova-bg border border-nova-border p-4"><p class="text-xs text-zinc-500 mb-1">Compte Supabase</p><p class="text-zinc-100">${escapeHtml(state.userEmail)}</p></div>
+                            <div class="rounded-xl bg-nova-bg border border-nova-border p-4"><p class="text-xs text-zinc-500 mb-1">Service cloud</p><p class="text-zinc-100">Supabase</p></div>
+                            <div class="rounded-xl bg-nova-bg border border-nova-border p-4 sm:col-span-2"><p class="text-xs text-zinc-500 mb-1">Stockage utilisé (estimation selon les tailles des éléments)</p><p class="text-zinc-100">${formatStorageUsage(used)}</p></div>
+                        </div>
+                        <button onclick="signOutSupabase()" class="mt-4 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-200">Se déconnecter</button>
+                    </section>
+                    <section class="bg-nova-card border border-nova-border rounded-2xl p-5 md:p-6">
+                        <div class="flex items-center gap-3 mb-5">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center"><i data-lucide="key-round" class="w-5 h-5"></i></div>
+                            <div><h2 class="font-semibold text-white">Code PIN du coffre-fort</h2><p class="text-xs text-zinc-500">Le PIN est enregistré sous forme d’empreinte dans votre profil Supabase.</p></div>
+                        </div>
+                        <form onsubmit="changeVaultPin(event)" class="space-y-3">
+                            <input id="currentPinInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" required placeholder="Code PIN actuel" class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-white outline-none">
+                            <input id="newPinInput" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,12}" required placeholder="Nouveau PIN (4 à 12 chiffres)" class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-white outline-none">
+                            <input id="confirmPinInput" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,12}" required placeholder="Confirmer le nouveau PIN" class="w-full bg-nova-bg border border-nova-border focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-white outline-none">
+                            <p class="text-[11px] text-zinc-500">PIN initial au premier lancement : 1234. Pensez à le modifier.</p>
+                            <p class="text-[11px] leading-relaxed text-amber-200/70">Cette application autonome effectue un verrouillage d’interface côté navigateur ; elle ne chiffre pas les fichiers. N’y stockez pas de données sensibles sans protection serveur.</p>
+                            <button type="submit" class="px-4 py-2.5 rounded-xl glow-btn text-sm font-medium text-white">Modifier le PIN</button>
+                        </form>
+                    </section>
+                </div>`;
+        }
+
+        async function changeVaultPin(event) {
+            event.preventDefault();
+            const currentPin = document.getElementById('currentPinInput').value;
+            const newPin = document.getElementById('newPinInput').value;
+            const confirmation = document.getElementById('confirmPinInput').value;
+            if (await hashPin(currentPin) !== state.vaultPinHash) {
+                showToast('Le code PIN actuel est incorrect.', 'circle-alert', 'text-rose-400');
+                return;
+            }
+            if (newPin !== confirmation) {
+                showToast('Les deux nouveaux codes PIN ne correspondent pas.', 'circle-alert', 'text-rose-400');
+                return;
+            }
+            const newPinHash = await hashPin(newPin);
+            try {
+                await window.novaSupabase.saveVaultPinHash(newPinHash);
+            } catch (error) {
+                showToast(`Enregistrement du PIN impossible : ${error.message || error}`, 'circle-alert', 'text-rose-400');
+                return;
+            }
+            state.vaultPinHash = newPinHash;
+            event.target.reset();
+            showToast('Code PIN du coffre-fort modifié.', 'shield-check', 'text-emerald-400');
+        }
+
+        function renderCollection(containerId, items, isFolder) {
+            const container = document.getElementById(containerId);
+
+            if (state.viewMode === 'grid') {
+                container.className = isFolder
+                    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5'
+                    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+
+                container.innerHTML = items.map(item => isFolder ? renderFolderCard(item) : renderFileCard(item)).join('');
+            } else {
+                container.className = 'bg-nova-card/60 border border-nova-border rounded-2xl overflow-hidden divide-y divide-nova-border/60';
+                container.innerHTML = items.map(item => renderListRow(item)).join('');
+            }
+        }
+
+        function renderActionButtons(item) {
+            if (item.trashed) {
+                return `
+                    <button onclick="event.stopPropagation(); restoreItem('${item.id}')" title="Restaurer" class="p-1.5 rounded-lg hover:bg-emerald-500/20 text-zinc-400 hover:text-emerald-400 transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="event.stopPropagation(); deleteForever('${item.id}')" title="Supprimer définitivement" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition-colors">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </button>
+                `;
+            }
+            const inVault = isItemInVault(item);
+            return `
+                <button onclick="event.stopPropagation(); setItemVault('${item.id}', ${!inVault})" title="${inVault ? 'Retirer du coffre-fort' : 'Déplacer dans le coffre-fort'}" class="p-1.5 rounded-lg hover:bg-indigo-500/20 text-zinc-500 hover:text-indigo-300 transition-colors">
+                    <i data-lucide="${inVault ? 'lock-keyhole-open' : 'lock-keyhole'}" class="w-4 h-4"></i>
+                </button>
+                <button onclick="event.stopPropagation(); openShareModal('${item.id}')" title="Partager" class="p-1.5 rounded-lg hover:bg-indigo-500/20 transition-colors ${item.shared ? 'text-indigo-400' : 'text-zinc-500 hover:text-indigo-300'}">
+                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                </button>
+                <button onclick="event.stopPropagation(); toggleFavorite('${item.id}')" title="${item.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}" class="p-1.5 rounded-lg hover:bg-white/10 transition-colors ${item.favorite ? 'text-amber-400' : 'text-zinc-500 hover:text-zinc-200'}">
+                    <i data-lucide="star" class="w-4 h-4 ${item.favorite ? 'fill-amber-400' : ''}"></i>
+                </button>
+                <button onclick="event.stopPropagation(); openRenameModal('${item.id}')" title="Renommer" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-500 hover:text-zinc-200 transition-colors">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button onclick="event.stopPropagation(); moveToTrash('${item.id}')" title="Déplacer vers la corbeille" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-400 transition-colors">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            `;
+        }
+
+        function renderSharedBadge(item) {
+            if (!item.shared || item.trashed) return '';
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-medium text-indigo-300 shrink-0">
+                <i data-lucide="users" class="w-2.5 h-2.5"></i>Partagé
+            </span>`;
+        }
+
+        function renderFolderCard(folder) {
+            const clickAction = folder.trashed ? '' : `onclick="openFolder('${folder.id}')"`;
+            return `
+                <div ${clickAction} class="group bg-nova-card hover:bg-[#1f1f29] border border-nova-border hover:border-indigo-500/40 rounded-2xl p-4 flex items-center justify-between gap-3 cursor-pointer transition-all duration-200">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <i data-lucide="folder" class="w-5 h-5 fill-blue-500/20"></i>
+                        </div>
+                        <div class="truncate">
+                            <div class="flex items-center gap-2">
+                                <p class="text-sm font-medium text-zinc-100 truncate group-hover:text-white">${folder.name}</p>
+                                ${renderSharedBadge(folder)}
+                            </div>
+                            <div class="flex items-center gap-2"><p class="text-[11px] text-zinc-500">${folder.updatedAt}</p>${renderTagSelector(folder)}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-0.5 shrink-0 opacity-80 group-hover:opacity-100">
+                        ${renderActionButtons(folder)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFileCard(file) {
+            const style = getTypeStyle(file.type);
+            const clickAction = file.trashed ? '' : `onclick="openPreview('${file.id}')"`;
+
+            const sharedChip = file.shared && !file.trashed
+                ? `<div class="absolute top-2.5 right-2.5 z-10">${renderSharedBadge(file)}</div>`
+                : '';
+
+            const thumbnailHtml = file.type === 'image' && file.imageUrl
+                ? `<div class="h-32 w-full rounded-xl overflow-hidden bg-nova-bg mb-3 border border-nova-border/60 relative">
+                        ${sharedChip}
+                        <img src="${file.imageUrl}" alt="${file.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.style.display='none'">
+                   </div>`
+                : `<div class="h-32 w-full rounded-xl bg-nova-bg/80 mb-3 border border-nova-border/50 flex flex-col items-center justify-center relative overflow-hidden">
+                        ${sharedChip}
+                        <div class="w-12 h-12 rounded-2xl ${style.bg} ${style.color} flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <i data-lucide="${style.icon}" class="w-6 h-6"></i>
+                        </div>
+                        <span class="text-[10px] uppercase tracking-wider text-zinc-500 mt-2 font-medium">${style.label}</span>
+                   </div>`;
+
+            return `
+                <div ${clickAction} class="group bg-nova-card hover:bg-[#1f1f29] border border-nova-border hover:border-indigo-500/40 rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer transition-all duration-200">
+                    ${thumbnailHtml}
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-sm font-medium text-zinc-100 truncate group-hover:text-indigo-300 transition-colors" title="${file.name}">${file.name}</p>
+                            ${renderTagSelector(file)}
+                        </div>
+                        <div class="flex items-center justify-between mt-2 pt-2 border-t border-nova-border/50">
+                            <span class="text-[11px] text-zinc-500">${formatSize(file.size)}</span>
+                            <div class="flex items-center gap-0.5">
+                                ${renderActionButtons(file)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderListRow(item) {
+            const style = getTypeStyle(item.type);
+            const clickAction = item.trashed
+                ? ''
+                : (item.type === 'folder' ? `onclick="openFolder('${item.id}')"` : `onclick="openPreview('${item.id}')"`);
+
+            return `
+                <div ${clickAction} class="group px-4 py-3 hover:bg-white/[0.03] flex items-center justify-between gap-4 cursor-pointer transition-colors">
+                    <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div class="w-9 h-9 rounded-xl ${style.bg} ${style.color} flex items-center justify-center shrink-0">
+                            <i data-lucide="${style.icon}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <p class="text-sm font-medium text-zinc-100 truncate group-hover:text-indigo-300 transition-colors">${item.name}</p>
+                                ${renderSharedBadge(item)}
+                                ${renderTagSelector(item)}
+                            </div>
+                            <p class="text-xs text-zinc-500 sm:hidden">${formatSize(item.size)} • ${item.updatedAt}</p>
+                        </div>
+                    </div>
+                    <div class="hidden sm:block text-xs text-zinc-400 w-36 truncate">${item.updatedAt}</div>
+                    <div class="hidden md:block text-xs text-zinc-400 w-24 text-right">${formatSize(item.size)}</div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        ${renderActionButtons(item)}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== SHARE MODAL & PERMISSIONS ====================
+        function openShareModal(id) {
+            const item = state.items.find(i => i.id === id);
+            if (!item) return;
+
+            state.sharingItemId = id;
+            if (!item.sharePermission) item.sharePermission = 'read';
+
+            document.getElementById('shareItemName').textContent = item.name;
+            updateShareModalUI(item);
+            document.getElementById('shareModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function updateShareModalUI(item) {
+            const permReadBtn = document.getElementById('permReadBtn');
+            const permEditBtn = document.getElementById('permEditBtn');
+            const activeClass = 'py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+            const inactiveClass = 'py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all text-zinc-400 hover:text-zinc-200 border border-transparent';
+
+            if (item.sharePermission === 'edit') {
+                permEditBtn.className = activeClass;
+                permReadBtn.className = inactiveClass;
+            } else {
+                permReadBtn.className = activeClass;
+                permEditBtn.className = inactiveClass;
+            }
+
+            const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            document.getElementById('shareLinkInput').value = `https://novadrive.cloud/s/${item.id}/${slug}?access=${item.sharePermission}`;
+
+            const unshareBtn = document.getElementById('unshareBtn');
+            if (item.shared) unshareBtn.classList.remove('hidden');
+            else unshareBtn.classList.add('hidden');
+        }
+
+        function setSharePermission(perm) {
+            const item = state.items.find(i => i.id === state.sharingItemId);
+            if (!item) return;
+            item.sharePermission = perm;
+            item.shared = true;
+            updateShareModalUI(item);
+            renderApp();
+            scheduleCloudSave();
+            showToast(`Permission mise à jour : ${perm === 'edit' ? 'Peut modifier' : 'Lecture seule'}`, 'shield-check', 'text-indigo-400');
+        }
+
+        function copyShareLink() {
+            const item = state.items.find(i => i.id === state.sharingItemId);
+            if (!item) return;
+            item.shared = true;
+            updateShareModalUI(item);
+
+            const input = document.getElementById('shareLinkInput');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+            } catch (err) {}
+
+            renderApp();
+            scheduleCloudSave();
+            showToast('Lien de partage copié dans le presse-papiers !', 'link', 'text-emerald-400');
+        }
+
+        function disableSharing() {
+            const item = state.items.find(i => i.id === state.sharingItemId);
+            if (!item) return;
+            item.shared = false;
+            closeModal('shareModal');
+            renderApp();
+            scheduleCloudSave();
+            showToast(`Partage désactivé pour "${item.name}"`, 'lock', 'text-zinc-400');
+        }
+
+        // ==================== ITEM ACTIONS ====================
+        function toggleFavorite(id) {
+            const item = state.items.find(i => i.id === id);
+            if (!item) return;
+            item.favorite = !item.favorite;
+            showToast(item.favorite ? 'Ajouté aux favoris' : 'Retiré des favoris', 'star', 'text-amber-400');
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        function moveToTrash(id) {
+            const item = state.items.find(i => i.id === id);
+            if (!item) return;
+            item.trashed = true;
+            showToast(`"${item.name}" déplacé vers la corbeille`, 'trash-2', 'text-rose-400');
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        function restoreItem(id) {
+            const item = state.items.find(i => i.id === id);
+            if (!item) return;
+            item.trashed = false;
+            showToast(`"${item.name}" restauré`, 'rotate-ccw', 'text-emerald-400');
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        function deleteForever(id) {
+            const item = state.items.find(i => i.id === id);
+            if (!item) return;
+            state.items = state.items.filter(i => i.id !== id && (i.parentId !== id || isItemInVault(i)));
+            showToast('Élément supprimé définitivement', 'x-circle', 'text-rose-400');
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        function emptyTrash() {
+            const trashedIds = state.items.filter(i => i.trashed && !isItemInVault(i)).map(i => i.id);
+            state.items = state.items.filter(i => (isItemInVault(i) || !i.trashed) && (!trashedIds.includes(i.parentId) || isItemInVault(i)));
+            showToast('La corbeille a été vidée', 'sparkles', 'text-indigo-400');
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        // ==================== MODALS: FOLDER & RENAME ====================
+        function openNewFolderModal() {
+            document.getElementById('newMenu').classList.add('hidden');
+            state.modalAction = { type: 'createFolder' };
+            document.getElementById('nameModalTitle').textContent = 'Nouveau dossier';
+            const input = document.getElementById('nameModalInput');
+            input.value = 'Nouveau dossier';
+            document.getElementById('nameModal').classList.remove('hidden');
+            setTimeout(() => { input.focus(); input.select(); }, 50);
+        }
+
+        function openRenameModal(id) {
+            const item = state.items.find(i => i.id === id);
+            if (!item) return;
+            state.modalAction = { type: 'rename', itemId: id };
+            document.getElementById('nameModalTitle').textContent = 'Renommer';
+            const input = document.getElementById('nameModalInput');
+            input.value = item.name;
+            document.getElementById('nameModal').classList.remove('hidden');
+            setTimeout(() => { input.focus(); input.select(); }, 50);
+        }
+
+        function submitNameModal() {
+            const val = document.getElementById('nameModalInput').value.trim();
+            if (!val) return;
+
+            if (state.modalAction.type === 'createFolder') {
+                const newFolder = {
+                    id: 'folder_' + Date.now(),
+                    name: val,
+                    type: 'folder',
+                    parentId: ['drive', 'vault'].includes(state.currentSection) ? state.currentFolderId : null,
+                    size: 0,
+                    updatedAt: 'À l’instant',
+                    timestamp: Date.now(),
+                    favorite: false,
+                    shared: false,
+                    sharePermission: 'read',
+                    trashed: false,
+                    inVault: state.currentSection === 'vault'
+                };
+                state.items.unshift(newFolder);
+                showToast(`Dossier "${val}" créé`, 'folder-plus', 'text-blue-400');
+            } else if (state.modalAction.type === 'rename') {
+                const item = state.items.find(i => i.id === state.modalAction.itemId);
+                if (item) {
+                    item.name = val;
+                    item.updatedAt = 'À l’instant';
+                    item.timestamp = Date.now();
+                    showToast('Élément renommé', 'pencil', 'text-indigo-400');
+                }
+            }
+
+            closeModal('nameModal');
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        function closeModal(modalId) {
+            if (modalId === 'previewModal') {
+                const mediaEl = document.querySelector('#previewBody audio, #previewBody video');
+                if (mediaEl) mediaEl.pause();
+            }
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // ==================== MODALS: NOTES ====================
+        function openNewNoteModal() {
+            document.getElementById('newMenu').classList.add('hidden');
+            state.editingNoteId = null;
+            document.getElementById('noteModalHeading').textContent = 'Nouvelle note';
+            document.getElementById('noteTitleInput').value = '';
+            document.getElementById('noteContentInput').value = '';
+            document.getElementById('noteModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('noteTitleInput').focus(), 50);
+        }
+
+        function openEditNoteModal(fileId) {
+            const file = state.items.find(i => i.id === fileId);
+            if (!file) return;
+            closeModal('previewModal');
+            state.editingNoteId = fileId;
+            document.getElementById('noteModalHeading').textContent = 'Modifier la note';
+            document.getElementById('noteTitleInput').value = file.name;
+            document.getElementById('noteContentInput').value = file.content || '';
+            document.getElementById('noteModal').classList.remove('hidden');
+        }
+
+        async function saveNote() {
+            let title = document.getElementById('noteTitleInput').value.trim();
+            const content = document.getElementById('noteContentInput').value;
+            if (!title) title = 'Note_Sans_Titre.txt';
+            if (!title.includes('.')) title += '.txt';
+
+            const byteSize = new Blob([content]).size;
+            const noteId = state.editingNoteId || 'note_' + Date.now();
+            let assetPath;
+            try {
+                assetPath = await window.novaSupabase.uploadAsset(
+                    new Blob([content], { type: 'text/plain;charset=utf-8' }),
+                    noteId
+                );
+            } catch (error) {
+                showToast(`Enregistrement de la note impossible : ${error.message || error}`, 'circle-alert', 'text-rose-400');
+                return;
+            }
+
+            if (state.editingNoteId) {
+                const file = state.items.find(i => i.id === state.editingNoteId);
+                if (file) {
+                    file.name = title;
+                    file.content = content;
+                    file.size = byteSize;
+                    file.assetPath = assetPath;
+                    file.updatedAt = 'À l’instant';
+                    file.timestamp = Date.now();
+                    showToast('Note mise à jour', 'check-circle-2', 'text-purple-400');
+                }
+            } else {
+                state.items.unshift({
+                    id: noteId,
+                    name: title,
+                    type: 'text',
+                    parentId: ['drive', 'vault'].includes(state.currentSection) ? state.currentFolderId : null,
+                    size: byteSize,
+                    updatedAt: 'À l’instant',
+                    timestamp: Date.now(),
+                    favorite: false,
+                    shared: false,
+                    sharePermission: 'read',
+                    trashed: false,
+                    inVault: state.currentSection === 'vault',
+                    content: content,
+                    assetPath
+                });
+                showToast(`Note "${title}" créée`, 'file-plus-2', 'text-purple-400');
+            }
+
+            closeModal('noteModal');
+            renderApp();
+            scheduleCloudSave();
+        }
+
+        // ==================== FILE UPLOAD & DRAG-AND-DROP ====================
+        function triggerFileUpload() {
+            document.getElementById('newMenu').classList.add('hidden');
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFileInputChange(e) {
+            const files = Array.from(e.target.files);
+            if (files.length > 0) processUploadedFiles(files);
+            e.target.value = '';
+        }
+
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+            const dragOverlay = document.getElementById('dragOverlay');
+            let dragCounter = 0;
+
+            dropZone.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                dragCounter++;
+                dragOverlay.classList.remove('hidden');
+            });
+
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+            });
+
+            dropZone.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dragCounter--;
+                if (dragCounter <= 0) {
+                    dragCounter = 0;
+                    dragOverlay.classList.add('hidden');
+                }
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dragCounter = 0;
+                dragOverlay.classList.add('hidden');
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    processUploadedFiles(Array.from(e.dataTransfer.files));
+                }
+            });
+        }
+
+        async function processUploadedFiles(files) {
+            let importedCount = 0;
+            for (const file of files) {
+                const detectedType = detectFileType(file.name, file.type);
+                const newItem = {
+                    id: 'up_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                    name: file.name,
+                    type: detectedType,
+                    parentId: ['drive', 'vault'].includes(state.currentSection) ? state.currentFolderId : null,
+                    size: file.size,
+                    updatedAt: 'À l’instant',
+                    timestamp: Date.now(),
+                    favorite: false,
+                    shared: false,
+                    sharePermission: 'read',
+                    trashed: false,
+                    content: null,
+                    imageUrl: null,
+                    mediaUrl: null,
+                    inVault: state.currentSection === 'vault'
+                };
+
+                try {
+                    newItem.assetPath = await window.novaSupabase.uploadAsset(file, newItem.id);
+                    if (detectedType === 'image') {
+                        newItem.imageUrl = URL.createObjectURL(file);
+                    } else if (detectedType === 'audio' || detectedType === 'video') {
+                        newItem.mediaUrl = URL.createObjectURL(file);
+                    } else if (detectedType === 'text') {
+                        newItem.content = await file.text();
+                    } else {
+                        newItem.content = `Fichier importé depuis votre appareil.\nFormat : ${file.type || 'Standard'}\nTaille : ${formatSize(file.size)}`;
+                    }
+                    state.items.unshift(newItem);
+                    importedCount++;
+                    renderApp();
+                } catch (error) {
+                    showToast(`Import de "${file.name}" impossible : ${error.message || error}`, 'circle-alert', 'text-rose-400');
+                }
+            }
+
+            if (importedCount > 0) {
+                scheduleCloudSave();
+                showToast(
+                    importedCount === 1 ? `"${files[0].name}" importé` : `${importedCount} fichiers importés`,
+                    'upload-cloud',
+                    'text-emerald-400'
+                );
+            }
+        }
+
+        // ==================== FILE PREVIEW MODAL ====================
+        async function openPreview(fileId) {
+            const file = state.items.find(i => i.id === fileId);
+            if (!file) return;
+
+            try {
+                if (file.assetPath && !file._assetUrl) {
+                    file._assetUrl = await window.novaSupabase.openAsset(file.assetPath);
+                }
+                if (file.type === 'image' && !file.imageUrl) file.imageUrl = file._assetUrl;
+                if (['audio', 'video'].includes(file.type) && !file.mediaUrl) file.mediaUrl = file._assetUrl;
+                if (file.type === 'text' && !file.content && file._assetUrl) {
+                    file.content = await fetch(file._assetUrl).then(response => {
+                        if (!response.ok) throw new Error('Lecture du fichier texte impossible.');
+                        return response.text();
+                    });
+                }
+            } catch (error) {
+                showToast(`Ouverture de "${file.name}" impossible : ${error.message || error}`, 'circle-alert', 'text-rose-400');
+                return;
+            }
+
+            const style = getTypeStyle(file.type);
+            const iconBox = document.getElementById('previewIcon');
+            iconBox.className = `w-9 h-9 rounded-xl ${style.bg} ${style.color} flex items-center justify-center shrink-0`;
+            iconBox.innerHTML = `<i data-lucide="${style.icon}" class="w-5 h-5"></i>`;
+
+            document.getElementById('previewTitle').textContent = file.name;
+            document.getElementById('previewMeta').textContent = `${formatSize(file.size)} • ${style.label} • ${file.updatedAt}`;
+
+            const editBtn = document.getElementById('previewEditBtn');
+            if (file.type === 'text') {
+                editBtn.classList.remove('hidden');
+                editBtn.onclick = () => openEditNoteModal(file.id);
+            } else {
+                editBtn.classList.add('hidden');
+            }
+
+            document.getElementById('previewDownloadBtn').onclick = () => downloadFile(file);
+
+            const body = document.getElementById('previewBody');
+            if (file.type === 'image' && file.imageUrl) {
+                body.innerHTML = `
+                    <img src="${file.imageUrl}" alt="${file.name}" class="max-h-[60vh] rounded-xl shadow-lg object-contain border border-nova-border">
+                `;
+            } else if (file.type === 'audio' && file.mediaUrl) {
+                body.innerHTML = `
+                    <div class="w-full max-w-md bg-nova-card border border-nova-border rounded-2xl p-6 flex flex-col items-center text-center shadow-xl">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-purple-500/20 border border-amber-400/30 text-amber-400 flex items-center justify-center mb-4 shadow-lg">
+                            <i data-lucide="disc-3" class="w-10 h-10 animate-spin" style="animation-duration: 8s;"></i>
+                        </div>
+                        <h4 class="text-base font-semibold text-white mb-1 truncate w-full">${file.name}</h4>
+                        <p class="text-xs text-zinc-400 mb-5">Lecteur Audio Haute Définition • NovaDrive</p>
+                        <audio controls autoplay src="${file.mediaUrl}" class="w-full rounded-xl accent-indigo-500"></audio>
+                    </div>
+                `;
+            } else if (file.type === 'video' && file.mediaUrl) {
+                body.innerHTML = `
+                    <div class="w-full flex flex-col items-center">
+                        <video controls autoplay src="${file.mediaUrl}" class="w-full max-h-[60vh] rounded-xl border border-nova-border bg-black shadow-2xl"></video>
+                    </div>
+                `;
+            } else if (file.type === 'text') {
+                body.innerHTML = `
+                    <div class="w-full h-full bg-nova-card border border-nova-border rounded-xl p-5 font-mono text-sm text-zinc-200 whitespace-pre-wrap leading-relaxed self-start">${escapeHtml(file.content || '(Note vide)')}</div>
+                `;
+            } else {
+                body.innerHTML = `
+                    <div class="text-center max-w-md py-6">
+                        <div class="w-16 h-16 rounded-2xl ${style.bg} ${style.color} flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="${style.icon}" class="w-8 h-8"></i>
+                        </div>
+                        <h4 class="text-base font-semibold text-white mb-1">${file.name}</h4>
+                        <p class="text-xs text-zinc-400 mb-4">${file.content || 'Aperçu détaillé prêt pour le téléchargement.'}</p>
+                        <div class="inline-flex items-center gap-4 px-4 py-2 rounded-xl bg-nova-card border border-nova-border text-xs text-zinc-300">
+                            <span>Taille : <strong>${formatSize(file.size)}</strong></span>
+                            <span>•</span>
+                            <span>Statut : <strong class="text-emerald-400">Synchronisé</strong></span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('previewModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function downloadFile(file) {
+            try {
+                const textContent = file.content || `Fichier NovaDrive : ${file.name}\nTaille : ${formatSize(file.size)}`;
+                const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+                const url = file._assetUrl || file.imageUrl || file.mediaUrl || (file.assetPath
+                    ? await window.novaSupabase.openAsset(file.assetPath)
+                    : URL.createObjectURL(blob));
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast(`Téléchargement de "${file.name}" lancé`, 'download', 'text-indigo-400');
+            } catch (error) {
+                showToast(`Téléchargement impossible : ${error.message || error}`, 'circle-alert', 'text-rose-400');
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+    </script>
+</body>
+</html>
